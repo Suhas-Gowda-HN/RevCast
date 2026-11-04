@@ -1,0 +1,73 @@
+:root {
+  --paper: #F4EFE6;
+  --surface: #FBF8F2;
+  --ink: #16130F;
+  --ink-soft: #5B554B;
+  --rule: #D8D0C0;
+  --signal: #E4491C;
+  --history: #16130F;
+  --band: rgba(228, 73, 28, 0.14);
+  --gain: #2F7D5B;
+  --loss: #B3261E;
+}
+
+.dark {
+  --paper: #0F1412;
+  --surface: #171D1A;
+  --ink: #ECE7DC;
+  --ink-soft: #9A9486;
+  --rule: #2A322E;
+  --signal: #FF6A3D;
+  --history: #ECE7DC;
+  --band: rgba(255, 106, 61, 0.16);
+  --gain: #4CB68A;
+  --loss: #F2766C;
+}
+
+body {
+  background-color: var(--paper);
+  color: var(--ink);
+  font-family: 'Hanken Grotesk', -apple-system, sans-serif;
+  margin: 0;
+  padding: 0;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Paper grain overlay subtle noise */
+body::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  opacity: 0.035;
+  pointer-events: none;
+  z-index: 9999;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+}
+
+/* Tabular numerals for all mono and financial numbers */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Reduced motion overrides */
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-delay: -1ms !important;
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    background-attachment: initial !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0s !important;
+    transition-delay: 0s !important;
+  }
+}
+
+.reduce-motion *, .reduce-motion ::before, .reduce-motion ::after {
+  animation-duration: 0.001ms !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}

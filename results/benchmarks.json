@@ -1,0 +1,221 @@
+[
+  {
+    "dataset": "tutor",
+    "persona": "Tutor (Freelancer)",
+    "best_model": "ETS (Holt-Winters)",
+    "leaderboard": [
+      {
+        "model_key": "ets",
+        "model_name": "ETS (Holt-Winters)",
+        "is_baseline": true,
+        "smape": 11.46,
+        "mae": 5967.46,
+        "rmse": 7190.57,
+        "mase": 0.708,
+        "coverage": 56.3,
+        "rank": 1
+      },
+      {
+        "model_key": "transformer",
+        "model_name": "TRANSFORMER",
+        "is_baseline": false,
+        "smape": 14.4,
+        "mae": 7553.68,
+        "rmse": 8933.94,
+        "mase": 0.878,
+        "coverage": 10.4,
+        "rank": 2
+      },
+      {
+        "model_key": "gru",
+        "model_name": "GRU",
+        "is_baseline": false,
+        "smape": 19.68,
+        "mae": 10049.26,
+        "rmse": 11279.66,
+        "mase": 1.17,
+        "coverage": 4.2,
+        "rank": 3
+      },
+      {
+        "model_key": "seasonal_naive",
+        "model_name": "Seasonal-Naive",
+        "is_baseline": true,
+        "smape": 19.94,
+        "mae": 9937.5,
+        "rmse": 10805.94,
+        "mase": 1.157,
+        "coverage": 18.8,
+        "rank": 4
+      },
+      {
+        "model_key": "lstm",
+        "model_name": "LSTM",
+        "is_baseline": false,
+        "smape": 20.02,
+        "mae": 10209.14,
+        "rmse": 11391.92,
+        "mase": 1.188,
+        "coverage": 2.1,
+        "rank": 5
+      },
+      {
+        "model_key": "cnn",
+        "model_name": "CNN",
+        "is_baseline": false,
+        "smape": 108.04,
+        "mae": 43412.96,
+        "rmse": 53017.79,
+        "mase": 5.048,
+        "coverage": 62.5,
+        "rank": 6
+      }
+    ]
+  },
+  {
+    "dataset": "cafe",
+    "persona": "Cafe (Small Business)",
+    "best_model": "TRANSFORMER",
+    "leaderboard": [
+      {
+        "model_key": "transformer",
+        "model_name": "TRANSFORMER",
+        "is_baseline": false,
+        "smape": 8.95,
+        "mae": 57181.05,
+        "rmse": 69700.73,
+        "mase": 0.772,
+        "coverage": 52.8,
+        "rank": 1
+      },
+      {
+        "model_key": "gru",
+        "model_name": "GRU",
+        "is_baseline": false,
+        "smape": 10.05,
+        "mae": 64132.61,
+        "rmse": 77089.69,
+        "mase": 0.872,
+        "coverage": 11.1,
+        "rank": 2
+      },
+      {
+        "model_key": "lstm",
+        "model_name": "LSTM",
+        "is_baseline": false,
+        "smape": 10.16,
+        "mae": 64799.55,
+        "rmse": 77443.23,
+        "mase": 0.881,
+        "coverage": 10.2,
+        "rank": 3
+      },
+      {
+        "model_key": "ets",
+        "model_name": "ETS (Holt-Winters)",
+        "is_baseline": true,
+        "smape": 10.56,
+        "mae": 73364.09,
+        "rmse": 80192.16,
+        "mase": 0.985,
+        "coverage": 52.8,
+        "rank": 4
+      },
+      {
+        "model_key": "seasonal_naive",
+        "model_name": "Seasonal-Naive",
+        "is_baseline": true,
+        "smape": 10.68,
+        "mae": 64153.7,
+        "rmse": 78244.83,
+        "mase": 0.874,
+        "coverage": 73.1,
+        "rank": 5
+      },
+      {
+        "model_key": "cnn",
+        "model_name": "CNN",
+        "is_baseline": false,
+        "smape": 175.4,
+        "mae": 11426122.34,
+        "rmse": 13305666.74,
+        "mase": 154.06,
+        "coverage": 66.7,
+        "rank": 6
+      }
+    ]
+  },
+  {
+    "dataset": "enterprise",
+    "persona": "Enterprise (Multi-series)",
+    "best_model": "ETS (Holt-Winters)",
+    "leaderboard": [
+      {
+        "model_key": "ets",
+        "model_name": "ETS (Holt-Winters)",
+        "is_baseline": true,
+        "smape": 4.35,
+        "mae": 178401.72,
+        "rmse": 203001.13,
+        "mase": 0.398,
+        "coverage": 70.4,
+        "rank": 1
+      },
+      {
+        "model_key": "transformer",
+        "model_name": "TRANSFORMER",
+        "is_baseline": false,
+        "smape": 5.45,
+        "mae": 222001.03,
+        "rmse": 271818.77,
+        "mase": 0.495,
+        "coverage": 78.7,
+        "rank": 2
+      },
+      {
+        "model_key": "gru",
+        "model_name": "GRU",
+        "is_baseline": false,
+        "smape": 6.97,
+        "mae": 279941.15,
+        "rmse": 327394.24,
+        "mase": 0.632,
+        "coverage": 8.3,
+        "rank": 3
+      },
+      {
+        "model_key": "lstm",
+        "model_name": "LSTM",
+        "is_baseline": false,
+        "smape": 7.32,
+        "mae": 293632.8,
+        "rmse": 342844.0,
+        "mase": 0.664,
+        "coverage": 6.5,
+        "rank": 4
+      },
+      {
+        "model_key": "seasonal_naive",
+        "model_name": "Seasonal-Naive",
+        "is_baseline": true,
+        "smape": 7.54,
+        "mae": 294801.85,
+        "rmse": 356550.37,
+        "mase": 0.669,
+        "coverage": 79.6,
+        "rank": 5
+      },
+      {
+        "model_key": "cnn",
+        "model_name": "CNN",
+        "is_baseline": false,
+        "smape": 199.85,
+        "mae": 11598330256.04,
+        "rmse": 15742760606.79,
+        "mase": 26021.431,
+        "coverage": 63.0,
+        "rank": 6
+      }
+    ]
+  }
+]

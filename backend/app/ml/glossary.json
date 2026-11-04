@@ -1,0 +1,85 @@
+{
+  "version": "1.0",
+  "terms": {
+    "revin": {
+      "term": "RevIN",
+      "simple": "A reset scale for numbers. It scales your sales so ₹30k and ₹50 lakh look similar to the model, then turns the forecast back into your actual currency.",
+      "engineer": "Reversible Instance Normalization (RevIN). Normalizes the input window by subtracting instance mean and dividing by standard deviation, denormalizing the final quantile output."
+    },
+    "lstm_gate": {
+      "term": "LSTM Gate",
+      "simple": "A digital valve inside the model's memory that decides what historical patterns to remember, what to discard, and what to pass forward.",
+      "engineer": "Affine transformation followed by a sigmoid activation function (forget gate f_t, input gate i_t, output gate o_t) controlling cell state c_t in recurrent cells."
+    },
+    "gru_gate": {
+      "term": "GRU Gate",
+      "simple": "A streamlined memory switch that blends old memory with fresh information in a single step.",
+      "engineer": "Gated Recurrent Unit gates: reset gate r_t and update gate z_t controlling hidden state transitions with fewer parameters than an LSTM."
+    },
+    "attention": {
+      "term": "Attention",
+      "simple": "A spotlight showing how much past quarters or specific months influence the forecast for the upcoming month.",
+      "engineer": "Scaled dot-product attention Softmax(Q·K^T / √d_k)·V measuring pairwise token similarities across temporal patches."
+    },
+    "quantile": {
+      "term": "Quantile",
+      "simple": "A forecast band with conservative (P10), expected (P50), and optimistic (P90) outcomes instead of an over-confident single guess.",
+      "engineer": "Probabilistic percentile predictions: P10 (10th percentile), P50 (median), P90 (90th percentile) representing the 80% confidence interval."
+    },
+    "pinball_loss": {
+      "term": "Pinball Loss",
+      "simple": "A tailored scoring rule that penalises under-guessing and over-guessing differently so we capture the true high and low range.",
+      "engineer": "Asymmetric piecewise linear loss function L_τ(y, ŷ) = max(τ(y - ŷ), (τ - 1)(y - ŷ)) used in quantile regression."
+    },
+    "overfitting": {
+      "term": "Overfitting",
+      "simple": "When a model memorises past random quirks like flukes or one-off storms instead of learning genuine business trends.",
+      "engineer": "When training error decreases while out-of-sample validation loss starts climbing; mitigated with dropout, early stopping, and weight decay."
+    },
+    "transfer_learning": {
+      "term": "Transfer Learning",
+      "simple": "Borrowing seasonality and growth habits learned from thousands of other businesses, then fine-tuning lightly to your history.",
+      "engineer": "Pretraining base network weights on a broad multi-series corpus (M4/synthetic), then fine-tuning on a specific target series with reduced learning rate."
+    },
+    "lookback_window": {
+      "term": "Look-back Window",
+      "simple": "How many consecutive past months the model examines at one time to predict what happens next (typically 12 months).",
+      "engineer": "Input sequence length L fed into the model's receptive field to predict horizon H."
+    },
+    "horizon": {
+      "term": "Forecast Horizon",
+      "simple": "How far into the future we are predicting (e.g. 1 to 12 months ahead).",
+      "engineer": "Future time steps H predicted in a single direct multi-horizon forward pass."
+    },
+    "receptive_field": {
+      "term": "Receptive Field",
+      "simple": "How far back in time a specific filter inside the neural network can see.",
+      "engineer": "The temporal span of input sequence that influences a particular unit's activation, expanded exponentially by dilated convolutions."
+    },
+    "smape": {
+      "term": "sMAPE",
+      "simple": "Symmetric percentage error. A score of 5% means the model's guess is typically within 5% of actual revenue.",
+      "engineer": "Symmetric Mean Absolute Percentage Error: (100%/N) * Σ (2|y - ŷ| / (|y| + |ŷ|)), bounded in [0%, 200%] and robust to zeros."
+    },
+    "mase": {
+      "term": "MASE",
+      "simple": "Compares our model to a simple seasonal guess. A score below 1.0 means the model beats repeating last year's numbers.",
+      "engineer": "Mean Absolute Scaled Error relative to a seasonal naive benchmark (m=12). MASE < 1 indicates outperformance over baseline."
+    },
+    "seasonal_naive": {
+      "term": "Seasonal-Naive",
+      "simple": "A baseline that predicts each future month will simply equal the same month from last year.",
+      "engineer": "Benchmark model ŷ_{t+h} = y_{t+h-m} repeating the seasonal lag m=12."
+    },
+    "ets": {
+      "term": "ETS",
+      "simple": "Error, Trend, Seasonality — a trusted statistical forecasting method that balances recent momentum with recurring yearly cycles.",
+      "engineer": "Exponential Smoothing state space model with additive/multiplicative trend and seasonality fitted via statsmodels."
+    },
+    "patchtst": {
+      "term": "PatchTST",
+      "simple": "A modern transformer designed for business numbers that breaks the timeline into small chunks (patches) rather than single days.",
+      "engineer": "Patch Time Series Transformer: segments continuous temporal sequences into overlapping patches mapped into tokens for self-attention."
+    }
+  }
+}
