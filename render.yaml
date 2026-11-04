@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: revcast-backend
+    runtime: docker
+    dockerfilePath: Dockerfile
+    plan: free
+    region: oregon
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: PROJECT_NAME
+        value: RevCast
