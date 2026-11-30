@@ -85,8 +85,14 @@ def inspect_and_clean_data(
     
     # 1. Parse dates
     df_clean = df.copy()
-    df_clean[date_col] = pd.to_datetime(df_clean[date_col], errors="coerce")
-    invalid_dates = df_clean[date_col].isna().sum()
+    df_clean.columns = [str(c).strip().lstrip("\ufeff") for c in df_clean.columns]
+    if date_col not in df_clean.columns:
+        raise ValueError(f"Date column '{date_col}' not found in CSV.")
+    if revenue_col not in df_clean.columns:
+        raise ValueError(f"Revenue column '{revenue_col}' not found in CSV.")
+
+    df_clean[date_col] = pd.to_datetime(df_clean[date_col], errors="coerce", format="mixed")
+    invalid_dates = int(df_clean[date_col].isna().sum())
     if invalid_dates > 0:
         df_clean = df_clean.dropna(subset=[date_col])
         checks.append(QualityCheckItem(
@@ -100,6 +106,9 @@ def inspect_and_clean_data(
             passed=True,
             message="All dates parsed successfully."
         ))
+
+    if df_clean.empty:
+        raise ValueError("No valid dates could be parsed from the CSV file. Please use formats like YYYY-MM-DD or MM/DD/YYYY.")
         
     # Standardize dates to start of month
     df_clean["month_start"] = df_clean[date_col].dt.strftime("%Y-%m-01")

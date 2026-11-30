@@ -19,20 +19,28 @@ async def upload_dataset(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
-    if not file.filename.endswith(".csv"):
+    if not file.filename or not file.filename.lower().endswith(".csv"):
         raise HTTPException(status_code=400, detail="Only CSV files are supported.")
         
     contents = await file.read()
     if len(contents) > 5 * 1024 * 1024:
         raise HTTPException(status_code=400, detail="File exceeds maximum 5MB size limit.")
         
-    saved_name = f"{uuid.uuid4().hex[:12]}_{file.filename}"
+    safe_filename = os.path.basename(file.filename)
+    saved_name = f"{uuid.uuid4().hex[:12]}_{safe_filename}"
     file_path = os.path.join(settings.UPLOAD_DIR, saved_name)
     with open(file_path, "wb") as f:
         f.write(contents)
         
     try:
-        df_raw = pd.read_csv(file_path)
+        try:
+            df_raw = pd.read_csv(file_path, encoding="utf-8-sig")
+        except UnicodeDecodeError:
+            df_raw = pd.read_csv(file_path, encoding="latin-1")
+        if len(df_raw.columns) == 1:
+            # Handle semicolon or tab-delimited CSVs exported from Mac Numbers/Excel
+            df_raw = pd.read_csv(file_path, sep=None, engine="python", encoding="utf-8-sig")
+        df_raw.columns = [str(c).strip().lstrip("\ufeff") for c in df_raw.columns]
     except Exception as e:
         if os.path.exists(file_path):
             os.remove(file_path)
@@ -43,22 +51,33 @@ async def upload_dataset(
             os.remove(file_path)
         raise HTTPException(status_code=400, detail="CSV must contain at least a date column and a revenue column.")
         
-    detected_schema = detect_columns(df_raw)
-    df_clean, quality_report = inspect_and_clean_data(
-        df=df_raw,
-        date_col=detected_schema.date_col,
-        revenue_col=detected_schema.revenue_col,
-        series_id_col=detected_schema.series_id_col,
-        driver_cols=detected_schema.driver_cols
-    )
-    df_clean.to_csv(file_path, index=False)
+    try:
+        detected_schema = detect_columns(df_raw)
+        df_clean, quality_report = inspect_and_clean_data(
+            df=df_raw,
+            date_col=detected_schema.date_col,
+            revenue_col=detected_schema.revenue_col,
+            series_id_col=detected_schema.series_id_col,
+            driver_cols=detected_schema.driver_cols
+        )
+        # inspect_and_clean_data standardizes the date column to 'date'
+        detected_schema.date_col = "date"
+        df_clean.to_csv(file_path, index=False)
+    except ValueError as e:
+        if os.path.exists(file_path):
+            os.remove(file_path)
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        if os.path.exists(file_path):
+            os.remove(file_path)
+        raise HTTPException(status_code=400, detail=f"Failed to process CSV: {str(e)}")
     
-    start_dt = str(df_clean[detected_schema.date_col].min())[:10]
-    end_dt = str(df_clean[detected_schema.date_col].max())[:10]
+    start_dt = str(df_clean["date"].min())[:10]
+    end_dt = str(df_clean["date"].max())[:10]
     
     dataset = Dataset(
         user_id=current_user.id,
-        name=file.filename.replace(".csv", "").replace("_", " ").title(),
+        name=safe_filename.rsplit(".", 1)[0].replace("_", " ").title(),
         persona="custom",
         n_rows=len(df_clean),
         freq="M",
@@ -137,9 +156,10 @@ def update_mapping(id: str, req: ColumnMappingRequest, current_user: User = Depe
         raise HTTPException(status_code=404, detail="Dataset not found")
         
     df_raw = pd.read_csv(d.file_path)
+    date_col_to_use = req.date_col if req.date_col in df_raw.columns else "date"
     df_clean, quality_report = inspect_and_clean_data(
         df=df_raw,
-        date_col=req.date_col,
+        date_col=date_col_to_use,
         revenue_col=req.revenue_col,
         series_id_col=req.series_id_col,
         driver_cols=req.driver_cols,
@@ -149,7 +169,7 @@ def update_mapping(id: str, req: ColumnMappingRequest, current_user: User = Depe
     df_clean.to_csv(d.file_path, index=False)
     
     schema_info = SchemaInfo(
-        date_col=req.date_col,
+        date_col="date",
         revenue_col=req.revenue_col,
         series_id_col=req.series_id_col,
         driver_cols=req.driver_cols,
