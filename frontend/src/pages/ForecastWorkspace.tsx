@@ -43,6 +43,7 @@ export const ForecastWorkspace: React.FC = () => {
   const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
   const [isDownloadingCsv, setIsDownloadingCsv] = useState(false);
   const [downloadError, setDownloadError] = useState<string | null>(null);
+  const [showAllComparisonRows, setShowAllComparisonRows] = useState(false);
 
   useEffect(() => {
     if (!datasetId) {
@@ -245,6 +246,46 @@ export const ForecastWorkspace: React.FC = () => {
     { actual: minScatter, predicted: minScatter },
     { actual: maxScatter, predicted: maxScatter }
   ];
+
+  // Aggregate Backtest Expected (Actual) vs Predicted Monthly Comparison (1 clean row per month)
+  const monthlyComparisonMap: Record<string, { actual: number; preds: number[] }> = {};
+  scatterPoints.forEach((pt: any) => {
+    const key = String(pt.date || '').slice(0, 7);
+    if (!key) return;
+    if (!monthlyComparisonMap[key]) {
+      monthlyComparisonMap[key] = { actual: pt.actual, preds: [] };
+    }
+    monthlyComparisonMap[key].preds.push(pt.predicted);
+  });
+
+  const monthlyComparisonData = Object.keys(monthlyComparisonMap)
+    .sort()
+    .map((ym) => {
+      const entry = monthlyComparisonMap[ym];
+      const expected = entry.actual;
+      const predicted = entry.preds.reduce((a, b) => a + b, 0) / entry.preds.length;
+      const diff = predicted - expected;
+      const errorPct = expected !== 0 ? (Math.abs(diff) / Math.abs(expected)) * 100 : 0;
+      const accuracyPct = Math.max(0, 100 - errorPct);
+      return {
+        month: ym,
+        expected: Math.round(expected),
+        predicted: Math.round(predicted),
+        diff: Math.round(diff),
+        errorPct: Number(errorPct.toFixed(1)),
+        accuracyPct: Number(accuracyPct.toFixed(1))
+      };
+    });
+
+  // Lookup map of historical months for YoY comparison in Upcoming 12-Month table
+  const historyByMonthMap: Record<string, number> = {};
+  history.forEach((h: any) => {
+    historyByMonthMap[String(h.date).slice(0, 7)] = h.actual;
+  });
+
+  const visibleComparisonRows = showAllComparisonRows
+    ? monthlyComparisonData
+    : monthlyComparisonData.slice(-12);
 
   // Custom Hero Tooltip
   const renderHeroTooltip = ({ active, payload, label }: any) => {
@@ -731,39 +772,156 @@ export const ForecastWorkspace: React.FC = () => {
             </div>
           </div>
 
+          {/* Expected (Actual) vs Predicted Monthly Comparison — Simple Chart + Easy Table */}
+          {monthlyComparisonData.length > 0 && (
+            <div className="border border-rule bg-surface p-5 rounded-sm shadow-xs space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule/50 pb-3">
+                <div>
+                  <span className="font-mono text-xs font-bold uppercase tracking-wider text-ink block">
+                    Expected (Actual) vs Predicted Monthly Comparison
+                  </span>
+                  <span className="text-[11px] font-sans text-ink-soft">
+                    Side-by-side check of what actually happened vs what the winning AI model predicted for those same months.
+                  </span>
+                </div>
+                <div className="flex items-center gap-3 text-[11px] font-mono">
+                  <span className="flex items-center gap-1.5 text-ink">
+                    <span className="w-2.5 h-2.5 bg-ink rounded-xs inline-block" />
+                    Expected (Actual)
+                  </span>
+                  <span className="flex items-center gap-1.5 text-signal font-semibold">
+                    <span className="w-2.5 h-2.5 bg-signal rounded-xs inline-block" />
+                    Predicted
+                  </span>
+                </div>
+              </div>
+
+              {/* Clean Side-by-Side Bar Chart */}
+              <div className="h-56 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={visibleComparisonRows} margin={{ top: 8, right: 12, left: 8, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="var(--rule)" />
+                    <XAxis dataKey="month" tick={{ fontSize: 10, fill: 'var(--ink-soft)' }} />
+                    <YAxis tick={{ fontSize: 10, fill: 'var(--ink-soft)' }} tickFormatter={(v) => `${(v / 1000).toFixed(0)}k`} />
+                    <Tooltip
+                      contentStyle={{ backgroundColor: 'var(--surface)', border: '1px solid var(--rule)', fontSize: '11px', fontFamily: 'monospace' }}
+                      formatter={(val: any, name: string) => [`${currency}${Number(val).toLocaleString()}`, name]}
+                    />
+                    <Bar dataKey="expected" name="Expected (Actual)" fill="var(--ink)" radius={[2, 2, 0, 0]} />
+                    <Bar dataKey="predicted" name="Predicted" fill="var(--signal)" radius={[2, 2, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+
+              {/* Simple, Easy-to-Read Comparison Table */}
+              <div className="overflow-x-auto text-xs font-mono border-t border-rule/50 pt-3">
+                <table className="w-full border-collapse">
+                  <thead>
+                    <tr className="border-b border-rule text-ink-soft text-left text-[10px] uppercase bg-paper/70">
+                      <th className="p-2">Month</th>
+                      <th className="p-2">Expected (Actual)</th>
+                      <th className="p-2 text-signal">Predicted</th>
+                      <th className="p-2">Difference</th>
+                      <th className="p-2">Accuracy</th>
+                      <th className="p-2 text-right">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {visibleComparisonRows.map((row) => {
+                      const isOver = row.diff >= 0;
+                      const badgeClass =
+                        row.errorPct <= 5
+                          ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
+                          : row.errorPct <= 12
+                            ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
+                            : 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300';
+                      const badgeLabel = row.errorPct <= 5 ? 'Spot On' : row.errorPct <= 12 ? 'Close' : 'Off';
+                      return (
+                        <tr key={row.month} className="border-b border-rule/40 hover:bg-paper transition-colors">
+                          <td className="p-2 font-semibold text-ink">{row.month}</td>
+                          <td className="p-2 tabular-nums text-ink">{currency}{row.expected.toLocaleString()}</td>
+                          <td className="p-2 tabular-nums text-signal font-bold">{currency}{row.predicted.toLocaleString()}</td>
+                          <td className={`p-2 tabular-nums ${isOver ? 'text-gain' : 'text-loss'}`}>
+                            {isOver ? '+' : '-'}{currency}{Math.abs(row.diff).toLocaleString()}
+                          </td>
+                          <td className="p-2 tabular-nums text-ink">{row.accuracyPct}%</td>
+                          <td className="p-2 text-right">
+                            <span className={`px-2 py-0.5 rounded-xs text-[10px] font-semibold ${badgeClass}`}>
+                              {badgeLabel}
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+
+              {monthlyComparisonData.length > 12 && (
+                <div className="flex justify-end">
+                  <button
+                    onClick={() => setShowAllComparisonRows(!showAllComparisonRows)}
+                    className="text-[11px] font-mono text-signal hover:underline cursor-pointer"
+                  >
+                    {showAllComparisonRows ? 'Show Latest 12 Months Only' : `Show All ${monthlyComparisonData.length} Tested Months`}
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
           {/* 12-Month Outlook Table for Executives (When in Executive View) */}
           {viewMode === 'executive' && (
             <div className="border border-rule bg-surface p-5 rounded-sm shadow-xs space-y-3">
               <div className="flex items-center justify-between border-b border-rule/50 pb-2">
                 <span className="font-mono text-xs font-bold uppercase tracking-wider text-ink">
-                  Upcoming 12-Month Cash Buffer Table
+                  Upcoming 12-Month Forecast Table (vs Last Year)
                 </span>
                 <span className="text-[10px] font-mono text-ink-soft">
-                  Expected vs Conservative Bounds
+                  Simple Monthly Breakdown
                 </span>
               </div>
 
               <div className="overflow-x-auto text-xs font-mono">
                 <table className="w-full border-collapse">
                   <thead>
-                    <tr className="border-b border-rule text-ink-soft text-left text-[10px] uppercase">
+                    <tr className="border-b border-rule text-ink-soft text-left text-[10px] uppercase bg-paper/70">
                       <th className="p-2">Month</th>
-                      <th className="p-2 text-rose-600 dark:text-rose-400">P10 Floor (Low)</th>
-                      <th className="p-2 text-signal font-bold">P50 Expected (Median)</th>
-                      <th className="p-2 text-emerald-600 dark:text-emerald-400">P90 Ceiling (High)</th>
-                      <th className="p-2 text-right">Spread Cushion</th>
+                      <th className="p-2">Last Year Actual</th>
+                      <th className="p-2 text-signal font-bold">Predicted (P50)</th>
+                      <th className="p-2">Change vs Last Year</th>
+                      <th className="p-2 text-right">Safe Range (P10 – P90)</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {activeForecasts.map((pt: any, i: number) => (
-                      <tr key={i} className="border-b border-rule/40 hover:bg-paper transition-colors">
-                        <td className="p-2 font-semibold text-ink">{pt.date}</td>
-                        <td className="p-2 tabular-nums text-rose-600 dark:text-rose-400">{currency}{pt.p10.toLocaleString()}</td>
-                        <td className="p-2 tabular-nums text-signal font-bold">{currency}{pt.p50.toLocaleString()}</td>
-                        <td className="p-2 tabular-nums text-emerald-600 dark:text-emerald-400">{currency}{pt.p90.toLocaleString()}</td>
-                        <td className="p-2 tabular-nums text-right text-ink-soft">{currency}{(pt.p90 - pt.p10).toLocaleString()}</td>
-                      </tr>
-                    ))}
+                    {activeForecasts.map((pt: any, i: number) => {
+                      const ym = String(pt.date).slice(0, 7);
+                      const [yrStr, moStr] = ym.split('-');
+                      const prevYm = yrStr && moStr ? `${Number(yrStr) - 1}-${moStr}` : '';
+                      const lastYrActual = prevYm ? historyByMonthMap[prevYm] : undefined;
+                      const pctChange =
+                        lastYrActual && lastYrActual > 0
+                          ? (((pt.p50 - lastYrActual) / lastYrActual) * 100).toFixed(1)
+                          : null;
+
+                      return (
+                        <tr key={i} className="border-b border-rule/40 hover:bg-paper transition-colors">
+                          <td className="p-2 font-semibold text-ink">{ym}</td>
+                          <td className="p-2 tabular-nums text-ink-soft">
+                            {lastYrActual !== undefined ? `${currency}${Math.round(lastYrActual).toLocaleString()}` : '—'}
+                          </td>
+                          <td className="p-2 tabular-nums text-signal font-bold">{currency}{Math.round(pt.p50).toLocaleString()}</td>
+                          <td className={`p-2 tabular-nums font-medium ${pctChange !== null ? (Number(pctChange) >= 0 ? 'text-gain' : 'text-loss') : 'text-ink-soft'}`}>
+                            {pctChange !== null ? `${Number(pctChange) >= 0 ? '▲ +' : '▼ '}${pctChange}%` : '—'}
+                          </td>
+                          <td className="p-2 tabular-nums text-right text-ink-soft">
+                            <span className="text-rose-600 dark:text-rose-400">{currency}{Math.round(pt.p10).toLocaleString()}</span>
+                            <span className="mx-1 text-ink-soft">–</span>
+                            <span className="text-emerald-600 dark:text-emerald-400">{currency}{Math.round(pt.p90).toLocaleString()}</span>
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
